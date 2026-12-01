@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "monsieurclaude-atelier",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "durable_objects": {
+    "bindings": [{ "name": "ATELIER", "class_name": "Atelier" }]
+  },
+  // SQLite-backed Durable Object storage, available on the free plan.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Atelier"] }],
+  "observability": { "enabled": true }
+}
