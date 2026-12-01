@@ -53,13 +53,17 @@ export function Atelier() {
   const [turns, setTurns] = useState<Turn[]>([])
   const [studio, setStudioState] = useState<Painting | null>(null)
   const [leaving, setLeaving] = useState(false)
+  // Paintings from this session, by key, so Forward after Back can reopen the right one.
+  const opened = useRef(new Map<string, Painting>())
 
   // The studio has its own address: the painting's share link. Back returns to the chat.
   const openStudio = useCallback(async (p: Painting) => {
     setLeaving(true)
     await new Promise((r) => setTimeout(r, 160))
     setLeaving(false)
-    if (p.id) window.history.pushState({ studio: true }, "", `/p/${p.id}`)
+    const key = p.id ?? `local-${p.seed}`
+    opened.current.set(key, p)
+    if (p.id) window.history.pushState({ studio: key }, "", `/p/${p.id}`)
     setStudioState(p)
   }, [])
   const closeStudio = useCallback(() => {
@@ -68,7 +72,8 @@ export function Atelier() {
   }, [])
   useEffect(() => {
     const onPop = () => {
-      if (!window.history.state?.studio) setStudioState(null)
+      const key = window.history.state?.studio
+      setStudioState(key ? (opened.current.get(key) ?? null) : null)
     }
     window.addEventListener("popstate", onPop)
     return () => window.removeEventListener("popstate", onPop)
