@@ -75,7 +75,7 @@ const haystacks: Build = (env) => {
     { x: 0.37, base: 0.8, w: 0.17, h: 0.34 },
     { x: 0.71, base: 0.71, w: 0.1, h: 0.2 },
   ]
-  const m: Anchor = { x: 0.15, y: 0.92, s: 0.139 }
+  const m: Anchor = { x: 0.2, y: 0.9, s: 0.19 }
   const figs = [
     { x: 0.55, y: 0.645, s: 0.07 },
     { x: 0.585, y: 0.65, s: 0.064 },
@@ -139,7 +139,7 @@ const poplars: Build = (env) => {
     return { x, base, top: mid - 0.16 - noise(i, 7, env.seed) * 0.08, w: 0.017 + noise(i, 9, env.seed) * 0.008 }
   })
   const fronts = [0.17, 0.41, 0.63, 0.86].map((x, i) => ({ x, w: 0.044 - i * 0.003, crownBottom: 0.3 + noise(i, 2, env.seed) * 0.06 }))
-  const m: Anchor = { x: 0.52, y: 0.88, s: 0.124 }
+  const m: Anchor = { x: 0.52, y: 0.88, s: 0.18 }
   const figs = [{ x: 0.3, y: Hb - 0.006, s: 0.035 }].slice(0, figureCount(env, 1))
 
   const above = (x: number, y: number): Lab | null => {
@@ -192,15 +192,15 @@ function lilyWater(env: Env, x: number, y: number, top = 0, bottom = 1): Sample 
   c = mixLab(c, refl, wr * 0.85)
   const sun = noise(x * 6, y * 40, env.seed + 23)
   if (sun > 0.7 && wr < 0.3) c = mixLab(c, env.lit(env.skyHorizon, 0.8), 0.45)
-  const persp = 1.8 - t * 0.8
-  const p = fbm(x * 6 * persp, y * 18 * persp, env.seed + 21, 4)
-  if (p > 0.565) {
-    const rim = p < 0.585
+  const persp = 1.6 - t * 0.7
+  const p = fbm(x * 3.6 * persp, y * 11 * persp, env.seed + 21, 4)
+  if (p > 0.575) {
+    const rim = p < 0.6
     const g = mixLab(env.greens.mid, env.greens.light, noise(x * 30, y * 50, env.seed + 22))
     let pc = rim ? env.lit(g, 0.5) : g
     if (noise(x * 18, y * 30, env.seed + 24) < 0.35) pc = env.shade(pc, 0.4)
-    const f = noise(x * 42, y * 90, env.seed + 25)
-    if (f > 0.86) {
+    const f = noise(x * 30, y * 64, env.seed + 25)
+    if (f > 0.9 && p > 0.61) {
       const k = noise(x * 9, y * 9, env.seed + 26)
       const flower = k > 0.66 ? lch(0.86, 0.09, 8) : k > 0.33 ? lch(0.95, 0.02, 95) : lch(0.88, 0.11, 92)
       return S(env.lit(flower, 0.3), 0.2, 0.4 + 0.4 * (1 - t), 1, 0.75)
@@ -212,7 +212,7 @@ function lilyWater(env: Env, x: number, y: number, top = 0, bottom = 1): Sample 
 }
 
 const waterLilies: Build = (env) => {
-  const m: Anchor = { x: 0.6, y: 0.64, s: 0.139 }
+  const m: Anchor = { x: 0.6, y: 0.64, s: 0.202 }
   return {
     focus: motifFocus(env, m),
     sample(x, y) {
@@ -230,7 +230,7 @@ const japaneseBridge: Build = (env) => {
   const Hw = 0.6
   const deck = (x: number) => 0.44 - 0.13 * (1 - ((x - 0.5) / 0.62) ** 2)
   const green = env.spec.season === "autumn" ? lch(0.72, 0.1, 85) : lch(0.66, 0.12, 152)
-  const m: Anchor = { x: 0.24, y: 0.84, s: 0.124 }
+  const m: Anchor = { x: 0.24, y: 0.84, s: 0.18 }
   const figs = [{ x: 0.56, y: deck(0.56) - 0.012, s: 0.06 }].slice(0, figureCount(env, 1))
   const bridgeAt = (x: number, y: number): Lab | null => {
     const d = deck(x)
@@ -284,7 +284,7 @@ const cathedral: Build = (env) => {
     { x: 0.36, y: 0.99, s: 0.048 },
     { x: 0.74, y: 0.985, s: 0.05 },
   ].slice(0, figureCount(env, 3))
-  const m: Anchor = { x: 0.17, y: 0.99, s: 0.093 }
+  const m: Anchor = { x: 0.2, y: 0.97, s: 0.12 }
   const sign = lightLeft(env) ? -1 : 1
   return {
     focus: [...focusOf(env, m, figs), { x0: 0.3, y0: 0.24, x1: 0.7, y1: 0.52 }],
@@ -344,7 +344,7 @@ const riverBoats: Build = (env) => {
     { x: 0.31, y: 0.63, s: 0.24, hull: lch(0.5, 0.07, 270) },
     { x: 0.63, y: 0.575, s: 0.16, hull: lch(0.55, 0.13, 30) },
   ]
-  const m: Anchor = { x: 0.8, y: 0.8, s: 0.139 }
+  const m: Anchor = { x: 0.8, y: 0.8, s: 0.202 }
   const figs = [{ x: 0.4, y: H - 0.004, s: 0.032 }].slice(0, figureCount(env, 1))
   const boatAt = (x: number, y: number): Lab | null => {
     for (const b of boats) {
@@ -393,7 +393,7 @@ const seaCliffs: Build = (env) => {
   const cliffTop = (x: number) => 0.2 + 0.035 * Math.sin(x * 7) + 0.03 * fbm(x * 9, 4, env.seed + 90)
   const cliffLeft = (y: number) => 0.6 - 0.11 * smoothstep(0.2, 0.8, y)
   const arch = { x: 0.75, y: 0.66, rx: 0.07, ry: 0.15 }
-  const m: Anchor = { x: 0.22, y: 0.95, s: 0.109 }
+  const m: Anchor = { x: 0.24, y: 0.94, s: 0.158 }
   const figs = [
     { x: 0.34, y: 0.925, s: 0.07 },
     { x: 0.375, y: 0.93, s: 0.064 },
@@ -442,7 +442,7 @@ const seaCliffs: Build = (env) => {
 const poppyField: Build = (env) => {
   const treeTop = (x: number) => 0.36 + 0.03 * fbm(x * 8, 5, env.seed + 100)
   const fieldTop = (x: number) => 0.43 + 0.02 * Math.sin(x * 4)
-  const m: Anchor = { x: 0.13, y: 0.92, s: 0.124 }
+  const m: Anchor = { x: 0.2, y: 0.9, s: 0.18 }
   const figs = [
     { x: 0.31, y: 0.62, s: 0.12 },
     { x: 0.345, y: 0.63, s: 0.07 },
@@ -480,7 +480,7 @@ const gardenPath: Build = (env) => {
   const vp = { x: 0.5, y: 0.47 }
   const halfW = (y: number) => 0.02 + (y - vp.y) * 0.36
   const flowers = [lch(0.7, 0.17, 50), lch(0.6, 0.18, 28), lch(0.8, 0.1, 5), lch(0.6, 0.12, 300), lch(0.88, 0.13, 95), lch(0.92, 0.02, 90)]
-  const m: Anchor = { x: 0.5, y: 0.83, s: 0.139 }
+  const m: Anchor = { x: 0.5, y: 0.83, s: 0.202 }
   const figs = [
     { x: 0.5, y: 0.575, s: 0.05 },
     { x: 0.475, y: 0.59, s: 0.055 },
@@ -528,7 +528,7 @@ const gardenPath: Build = (env) => {
 const trainStation: Build = (env) => {
   const roofY = (x: number) => 0.13 + 0.42 * ((x - 0.5) * 2) ** 2
   const iron = lch(0.47, 0.055, 278)
-  const m: Anchor = { x: 0.73, y: 0.93, s: 0.124 }
+  const m: Anchor = { x: 0.73, y: 0.93, s: 0.18 }
   const figs = [
     { x: 0.57, y: 0.865, s: 0.07 },
     { x: 0.605, y: 0.87, s: 0.075 },
@@ -585,7 +585,7 @@ const foggyBridge: Build = (env) => {
   const sunX = clamp(env.sun.x, 0.3, 0.72)
   const sunY = 0.27
   const bridge = lch(0.56, 0.07, 285)
-  const m: Anchor = { x: 0.77, y: 0.74, s: 0.109 }
+  const m: Anchor = { x: 0.77, y: 0.74, s: 0.158 }
   const figs = [{ x: 0.3, y: 0.655, s: 0.035 }].slice(0, figureCount(env, 1))
   const disk = env.sun.isMoon ? lch(0.92, 0.05, 95) : lch(0.75, 0.15, 45)
   // London fog is the subject here, but the weather already fogs the scene: only top it up on clear days.
@@ -595,7 +595,8 @@ const foggyBridge: Build = (env) => {
     if (y >= 0.47 && y < Hw) {
       for (let k = 0; k < 6; k++) {
         const xk = 0.06 + k * 0.18
-        if (sq(((x - xk) * env.aspect) / 0.1) + sq((y - Hw) / 0.075) < 1) return null
+        // Under each span: shadowed river, lighter toward the far side of the arch.
+        if (sq(((x - xk) * env.aspect) / 0.11) + sq((y - Hw) / 0.06) < 1) return mixLab(env.shade(lch(0.6, 0.05, 250), 0.4), env.fogColor, 0.35 + (Hw - y) * 3)
       }
       return env.shade(bridge, 0.25)
     }
@@ -647,7 +648,7 @@ const snowyVillage: Build = (env) => {
   ]
   const snow = lch(0.93, 0.02, 250)
   const sign = lightLeft(env) ? -1 : 1
-  const m: Anchor = { x: 0.3, y: 0.86, s: 0.124 }
+  const m: Anchor = { x: 0.3, y: 0.86, s: 0.18 }
   const figs = [
     { x: 0.62, y: 0.77, s: 0.07 },
     { x: 0.655, y: 0.775, s: 0.066 },

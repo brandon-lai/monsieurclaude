@@ -57,12 +57,12 @@ export default async function PaintingPage({ params }: PageProps<"/p/[id]">) {
             width={w}
             height={h}
             alt={describe(record.spec)}
-            className="h-auto max-h-[76dvh] w-auto max-w-full bg-linen shadow-canvas"
+            className="h-auto max-h-[50dvh] w-auto max-w-full bg-linen shadow-canvas lg:max-h-[76dvh]"
             fetchPriority="high"
           />
         </div>
         <div className="flex flex-col gap-5">
-          <Placard placard={{ title: record.title, year: record.year, medium: "Oil on canvas", question: record.question, questionShown: record.questionShown }} headingLevel={1} />
+          <Placard placard={{ title: record.title, year: record.year, medium: "Oil on canvas", question: record.question, questionShown: record.questionShown }} headingLevel={1} className="wrap-anywhere" />
           <Link href="/" className={buttonVariants({ size: "pill", className: "self-start" })}>
             Ask Claude anything
           </Link>

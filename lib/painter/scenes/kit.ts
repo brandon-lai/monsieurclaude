@@ -207,9 +207,12 @@ const FRUIT: Record<string, string> = {
 /** The motif at an anchor, lit by the scene. Returns null outside it. */
 export function motif(env: Env, x: number, y: number, a: Anchor): Lab | null {
   if (!env.motif) return null
-  const u = ((x - a.x) * env.aspect) / a.s
-  const v = (a.y - y) / a.s
-  if (u < -1.1 || u > 1.1 || v < -0.1 || v > 1.5) return null
+  let u = ((x - a.x) * env.aspect) / a.s
+  let v = (a.y - y) / a.s
+  if (u < -1.2 || u > 1.2 || v < -0.15 || v > 1.6) return null
+  // Lost and found edges: the outline wanders a little, so the object sits in the paint.
+  u += (noise(x * 70, y * 70, env.seed + 33) - 0.5) * 0.09
+  v += (noise(x * 70 + 9, y * 70, env.seed + 34) - 0.5) * 0.09
   const hit = form(env.motif.form, u, v)
   if (!hit) return null
   const side = env.sun.x < 0.5 ? hit.light : -hit.light

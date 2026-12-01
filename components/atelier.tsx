@@ -15,6 +15,7 @@ import { PLACEHOLDER_QUESTION, makeTitle, makeYear } from "@/lib/pipeline/titles
 import { FALLBACKS } from "@/lib/pipeline/template"
 import type { Stage } from "@/lib/painter/reveal"
 import { solveProof } from "@/lib/client/proof"
+import { cn } from "@/lib/utils"
 
 interface Turn {
   key: number
@@ -50,7 +51,28 @@ async function ask(question: string, signal: AbortSignal): Promise<PaintResponse
 
 export function Atelier() {
   const [turns, setTurns] = useState<Turn[]>([])
-  const [studio, setStudio] = useState<Painting | null>(null)
+  const [studio, setStudioState] = useState<Painting | null>(null)
+  const [leaving, setLeaving] = useState(false)
+
+  // The studio has its own address: the painting's share link. Back returns to the chat.
+  const openStudio = useCallback(async (p: Painting) => {
+    setLeaving(true)
+    await new Promise((r) => setTimeout(r, 160))
+    setLeaving(false)
+    if (p.id) window.history.pushState({ studio: true }, "", `/p/${p.id}`)
+    setStudioState(p)
+  }, [])
+  const closeStudio = useCallback(() => {
+    if (window.history.state?.studio) window.history.back()
+    else setStudioState(null)
+  }, [])
+  useEffect(() => {
+    const onPop = () => {
+      if (!window.history.state?.studio) setStudioState(null)
+    }
+    window.addEventListener("popstate", onPop)
+    return () => window.removeEventListener("popstate", onPop)
+  }, [])
   const nextKey = useRef(1)
   const busy = turns.some((t) => t.state === "waiting" || t.state === "typing")
   const logEnd = useRef<HTMLDivElement>(null)
@@ -86,14 +108,14 @@ export function Atelier() {
         await typeOut(key, p.line)
         update(key, { painting: p })
         await new Promise((r) => setTimeout(r, 600))
-        setStudio(p)
+        await openStudio(p)
         return
       }
       if (res.kind === "painting") {
         await typeOut(key, res.line)
         update(key, { painting: res })
         await new Promise((r) => setTimeout(r, reducedMotion() ? 200 : 700))
-        setStudio(res)
+        await openStudio(res)
         return
       }
       if (res.kind === "napping") {
@@ -102,20 +124,20 @@ export function Atelier() {
         return
       }
       await typeOut(key, res.error)
-      update(key, { state: "error" })
+      update(key, { state: "error", napping: res.kind === "limited" })
     },
-    [typeOut],
+    [typeOut, openStudio],
   )
 
   useEffect(() => {
     if (!studio) logEnd.current?.scrollIntoView({ block: "end", behavior: reducedMotion() ? "auto" : "smooth" })
   }, [turns, studio])
 
-  if (studio) return <Studio painting={studio} onAgain={() => setStudio(null)} />
+  if (studio) return <Studio painting={studio} onAgain={closeStudio} />
 
   const empty = turns.length === 0
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-4 sm:px-6">
+    <main className={cn("mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-4 sm:px-6", leaving && "leaving")}>
       {empty ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-6 pb-[8vh]">
           <EaselIcon className="rise size-8 text-muted-foreground" style={{ "--i": 0 } as React.CSSProperties} />
@@ -135,7 +157,7 @@ export function Atelier() {
           </header>
           <div role="log" aria-label="Conversation" className="flex flex-1 flex-col gap-5 py-6">
             {turns.map((t) => (
-              <TurnView key={t.key} turn={t} onOpen={(p) => setStudio(p)} />
+              <TurnView key={t.key} turn={t} onOpen={(p) => void openStudio(p)} />
             ))}
             <div ref={logEnd} />
           </div>
@@ -161,7 +183,7 @@ function TurnView({ turn, onOpen }: { turn: Turn; onOpen: (p: Painting) => void 
   return (
     <>
       <div className="flex justify-end">
-        <p className="max-w-[80%] rounded-[1.25rem] bg-bubble-user px-4 py-2.5 text-bubble-user-foreground">{turn.question}</p>
+        <p className="max-w-[80%] rounded-[1.25rem] bg-bubble-user px-4 py-2.5 text-bubble-user-foreground wrap-anywhere">{turn.question}</p>
       </div>
       <div className="flex items-start gap-3">
         <span className="mt-1 grid size-8 shrink-0 place-items-center rounded-full bg-bubble-claude text-muted-foreground" aria-hidden="true">
@@ -169,7 +191,7 @@ function TurnView({ turn, onOpen }: { turn: Turn; onOpen: (p: Painting) => void 
         </span>
         <div className="flex max-w-[80%] flex-col items-start gap-2">
           <p className="sr-only">Claude:</p>
-          <div className="rounded-[1.25rem] bg-bubble-claude px-4 py-2.5">
+          <div className="rounded-[1.25rem] bg-bubble-claude px-4 py-2.5 wrap-anywhere">
             {turn.state === "waiting" ? (
               <span className="flex h-6 items-center gap-1" aria-label="Claude is typing">
                 <span className="typing-dot size-1.5 rounded-full bg-muted-foreground" />
@@ -194,7 +216,7 @@ function TurnView({ turn, onOpen }: { turn: Turn; onOpen: (p: Painting) => void 
               </span>
             </button>
           )}
-          {turn.napping && (
+          {turn.napping && turn.painting === undefined && (
             <Link href="/salon" className={buttonVariants({ variant: "outline", size: "pill" })}>
               Visit the Salon
             </Link>
@@ -215,6 +237,10 @@ function Studio({ painting, onAgain }: { painting: Painting; onAgain: () => void
   useEffect(() => {
     heading.current?.focus()
   }, [])
+  // "Finish it" disappears when the painting is done; give focus back to the heading.
+  useEffect(() => {
+    if (done && (!document.activeElement || document.activeElement === document.body)) heading.current?.focus()
+  }, [done])
 
   const share = async () => {
     if (!painting.id) return
@@ -239,13 +265,13 @@ function Studio({ painting, onAgain }: { painting: Painting; onAgain: () => void
   }
 
   return (
-    <main className="min-h-dvh bg-wall text-wall-foreground">
+    <main className="studio wall-in min-h-dvh bg-wall text-wall-foreground">
       <h1 ref={heading} tabIndex={-1} className="sr-only">
         {done ? `${painting.placard.title}, by Claude Monet` : "Monsieur Monet is painting"}
       </h1>
       <div className="mx-auto grid min-h-dvh w-full max-w-6xl items-center gap-10 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-14">
-        <div className="flex w-full justify-center pt-[5%]">
-          <Easel spec={painting.spec} seed={painting.seed} animate={animate} skipSignal={skip} onStage={setStage} maxHeight="min(72dvh, 46rem)" />
+        <div className="rise flex w-full justify-center pt-[5%]" style={{ "--i": 1 } as React.CSSProperties}>
+          <Easel spec={painting.spec} seed={painting.seed} animate={animate} skipSignal={skip} onStage={setStage} maxHeight="var(--canvas-max)" />
         </div>
         <div className="flex flex-col gap-5 self-center">
           {done ? (
@@ -276,7 +302,7 @@ function Studio({ painting, onAgain }: { painting: Painting; onAgain: () => void
               </div>
             </>
           ) : (
-            <div className="flex items-center justify-between gap-4 lg:flex-col lg:items-start">
+            <div className="rise flex items-center justify-between gap-4 lg:flex-col lg:items-start" style={{ "--i": 2 } as React.CSSProperties}>
               <p className="text-sm text-wall-muted">{STAGE_LABEL[stage]}…</p>
               <Button variant="ghost" onClick={() => setSkip((n) => n + 1)} className="text-wall-muted">
                 Finish it

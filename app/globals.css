@@ -205,6 +205,46 @@
   }
 }
 
+/* Chat to studio: the chat leaves with the exit recipe, the gallery wall settles in behind
+   the easel, and the easel rises with the staged entrance. */
+@keyframes leave-fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: translateY(-12px);
+    filter: blur(4px);
+  }
+}
+.leaving {
+  animation: leave-fade var(--dur-fast) ease-out both;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .leaving {
+    animation-name: leave;
+  }
+}
+@keyframes wall-in {
+  from {
+    background-color: var(--background);
+  }
+}
+.wall-in {
+  animation: wall-in var(--dur-settle) ease-out both;
+}
+/* The canvas fits one phone screen with its placard, so the screenshot holds both. */
+.studio {
+  --canvas-max: min(50dvh, 46rem);
+}
+@media (min-width: 64rem) {
+  .studio {
+    --canvas-max: min(72dvh, 46rem);
+  }
+}
+
 /* Claude's typing dots while the server answers. Stops on its own once the line arrives. */
 @keyframes dot {
   0%,

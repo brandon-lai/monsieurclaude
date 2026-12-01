@@ -111,8 +111,9 @@ export function planPainting(spec: SceneSpec, seed: number): Plan {
   grid(1 / 38, whole, (x, y) => {
     if (r() > smoothstep(-0.02, 0.03, edgeDist(x, y)) + 0.35) return
     const { s, c } = at(x, y)
-    const len = 0.052 * L * (1.15 - 0.5 * s.detail)
-    push(1, x, y, s.angle + (r() - 0.5) * jitter, len, 0.42, shift(c, (r() - 0.5) * 8, 1, (r() - 0.5) * 0.04), 0.88, 7, 0.2)
+    const broad = 1 - s.detail
+    const len = 0.05 * L * (0.75 + 0.9 * broad) * (0.75 + 0.5 * r())
+    push(1, x, y, s.angle + (r() - 0.5) * jitter, len, 0.34 + 0.16 * broad, shift(c, (r() - 0.5) * 8, 1, (r() - 0.5) * 0.04), 0.88, 7, 0.2)
   })
 
   // 3. Broken colour: short strokes of unmixed colour side by side, thinning out at the edges.
@@ -123,8 +124,11 @@ export function planPainting(spec: SceneSpec, seed: number): Plan {
     for (let k = 0; k < n; k++) {
       const xx = k ? x + (r() - 0.5) * 0.008 : x
       const yy = k ? y + (r() - 0.5) * 0.008 : y
-      const len = 0.025 * L * (1.28 - 0.6 * s.detail)
-      push(2, xx, yy, s.angle + (r() - 0.5) * jitter, len, 0.38, brokenColor(c, env, r), 0.93, 5, 0.38 + 0.35 * s.glint)
+      const broad = 1 - s.detail
+      // Far away, marks get smaller and quieter; close and broad, they drag long.
+      const near = 1 - 0.35 * s.depth
+      const len = 0.024 * L * (0.55 + 1.15 * broad * broad) * near * (0.7 + 0.6 * r())
+      push(2, xx, yy, s.angle + (r() - 0.5) * jitter, len, 0.3 + 0.2 * (1 - broad), brokenColor(c, env, r), 0.93, 5, 0.38 + 0.35 * s.glint)
     }
   })
 

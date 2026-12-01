@@ -137,15 +137,15 @@ export function makeEnv(spec: SceneSpec, seed: number, aspect: number): Env {
       out = paletteGrade(out)
       out = shift(out, 0, stroke.chroma)
       // High key: Monet's darkest notes sit far above black.
-      let L = 0.19 + 0.84 * out.L + key
-      if (L < 0.48) {
+      let L = 0.11 + 0.93 * out.L + key
+      if (L < 0.5) {
         // No black. Darks are blues, violets and greens.
         const h = hue(out)
-        const c0 = Math.max(chroma(out), 0.045)
+        const c0 = Math.max(chroma(out), 0.06 + (0.5 - L) * 0.12)
         const toward = Math.abs(((h - shadowHue + 540) % 360) - 180) < 70 || (h > 120 && h < 170) ? h : mix(h, shadowHue, 0.6)
         out = lch(L, c0, toward)
       }
-      L = clamp(L, 0.36, 0.97)
+      L = clamp(L, 0.3, 0.97)
       return { L, a: out.a, b: out.b }
     },
     lit(c, amount) {
@@ -153,8 +153,8 @@ export function makeEnv(spec: SceneSpec, seed: number, aspect: number): Env {
       return { L: c.L + 0.13 * amount, a: warm.a, b: warm.b }
     },
     shade(c, amount) {
-      const cool = lch(c.L - 0.2 * amount, Math.max(chroma(c), 0.065), shadowHue)
-      return mixLab(c, cool, clamp(0.62 * amount))
+      const cool = lch(c.L - 0.27 * amount, Math.max(chroma(c), 0.08), shadowHue)
+      return mixLab(c, cool, clamp(0.68 * amount))
     },
   }
   return env

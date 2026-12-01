@@ -41,7 +41,8 @@ export function same(a: string, b: string): boolean {
   return d === 0
 }
 
-const ALPHABET = "23456789abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ"
+// No "t": signed share tokens start with "t" (lib/store). No look-alikes either.
+const ALPHABET = "23456789abcdefghijkmnpqrsuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ"
 
 /** A short id without look-alike characters, e.g. "k7Qm2xa". */
 export function shortId(n = 7): string {

@@ -32,7 +32,22 @@ export function renderPainting(record: Pick<PaintingRecord, "spec" | "seed">, lo
 }
 
 function wrap(ctx: SKRSContext2D, text: string, maxWidth: number, maxLines: number): string[] {
-  const words = text.split(/\s+/)
+  // A word wider than the line (a stack trace, a URL) is broken by characters.
+  const words: string[] = []
+  for (const w of text.split(/\s+/)) {
+    if (ctx.measureText(w).width <= maxWidth) {
+      words.push(w)
+      continue
+    }
+    let part = ""
+    for (const ch of w) {
+      if (ctx.measureText(part + ch).width > maxWidth && part) {
+        words.push(part)
+        part = ch
+      } else part += ch
+    }
+    if (part) words.push(part)
+  }
   const lines: string[] = []
   let line = ""
   for (const w of words) {
@@ -125,7 +140,8 @@ export function composeShareCard(record: PaintingRecord): Buffer {
   }
   ctx.fillStyle = C.muted
   ctx.font = '22px "MC Bodoni"'
-  ctx.fillText("Monsieur Claude · Ask Claude anything. He only paints.", left, H - 56)
+  ctx.fillText("Ask Claude anything. He only paints.", left, H - 82)
+  ctx.fillText(SITE.url.replace(/^https?:\/\//, ""), left, H - 52)
   return canvas.toBuffer("image/png")
 }
 
@@ -135,8 +151,17 @@ export function composeDownload(record: PaintingRecord): Buffer {
   const painting = renderPainting(record, 1400)
   const pad = 96
   const W = painting.width + pad * 2
-  const placardH = 330
-  const H = painting.height + pad * 2 + placardH
+  const plW = Math.min(W - pad * 2, 760)
+  const textW = plW - 72
+  // Measure first, so a long question gets the lines it needs (up to four).
+  const scratch = createCanvas(10, 10).getContext("2d")
+  scratch.font = '32px "MC Bodoni Italic"'
+  const titleLines = wrap(scratch, `${record.title}, ${record.year}`, textW, 2)
+  scratch.font = '24px "MC Bodoni Italic"'
+  const q = record.questionShown ? `Inspired by “${record.question}”` : `Inspired by ${record.question}`
+  const qLines = wrap(scratch, q, textW, 4)
+  const plH = 36 + 36 + 50 + titleLines.length * 38 + 40 + qLines.length * 32 + 30
+  const H = painting.height + pad * 2 + plH + 40
   const canvas = createCanvas(W, H)
   const ctx = canvas.getContext("2d")
   ctx.fillStyle = C.wall
@@ -146,15 +171,13 @@ export function composeDownload(record: PaintingRecord): Buffer {
   ctx.drawImage(painting, pad, pad)
 
   const x = pad
-  const y0 = pad + painting.height + 70
-  const plW = Math.min(W - pad * 2, 760)
-  const plH = placardH - 70
+  const top = pad + painting.height + 56
   ctx.fillStyle = "rgba(29,28,35,0.12)"
-  ctx.fillRect(x + 3, y0 - 34 + 5, plW, plH)
+  ctx.fillRect(x + 3, top + 5, plW, plH)
   ctx.fillStyle = C.placard
-  ctx.fillRect(x, y0 - 34, plW, plH)
+  ctx.fillRect(x, top, plW, plH)
   const lx = x + 36
-  let y = y0 + 22
+  let y = top + 56
   ctx.fillStyle = C.ink
   ctx.font = '30px "MC Bodoni Semibold"'
   ctx.fillText("Claude Monet", lx, y)
@@ -165,7 +188,6 @@ export function composeDownload(record: PaintingRecord): Buffer {
   y += 50
   ctx.fillStyle = C.ink
   ctx.font = '32px "MC Bodoni Italic"'
-  const titleLines = wrap(ctx, `${record.title}, ${record.year}`, 680, 2)
   for (const l of titleLines) {
     ctx.fillText(l, lx, y)
     y += 38
@@ -175,11 +197,13 @@ export function composeDownload(record: PaintingRecord): Buffer {
   ctx.fillText("Oil on canvas", lx, y)
   y += 40
   ctx.font = '24px "MC Bodoni Italic"'
-  const q = record.questionShown ? `Inspired by “${record.question}”` : `Inspired by ${record.question}`
-  ctx.fillText(wrap(ctx, q, plW - 72, 1)[0], lx, y)
+  for (const l of qLines) {
+    ctx.fillText(l, lx, y)
+    y += 32
+  }
   ctx.font = '22px "MC Bodoni"'
   ctx.textAlign = "right"
-  ctx.fillText(`${SITE.url.replace(/^https?:\/\//, "")}`, W - pad, H - 44)
+  ctx.fillText(SITE.url.replace(/^https?:\/\//, ""), W - pad, H - 36)
   ctx.textAlign = "left"
   return canvas.toBuffer("image/png")
 }

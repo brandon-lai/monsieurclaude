@@ -86,7 +86,7 @@ export async function paint(req: PaintRequest): Promise<PaintResponse> {
     hasProof = (await verifyProof(req.proof.challenge, req.proof.nonce)) && (await store.spendChallenge(req.proof.challenge, CHALLENGE_TTL))
   }
   const rate = await store.rate([req.ip, req.device], { limit: LIMITS.perHour, proofAfter: LIMITS.proofAfter, hasProof, windowSec: 3600 })
-  if (rate.status === "limited") return { kind: "limited", error: "Monsieur Monet has painted enough for you this hour. Come back later." }
+  if (rate.status === "limited") return { kind: "limited", error: "Monsieur Monet has painted enough for you this hour. The Salon is open." }
   if (rate.status === "proof") return { kind: "proof", ...(await issueChallenge()) }
 
   // Global daily spend cap.

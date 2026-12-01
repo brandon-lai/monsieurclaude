@@ -57,7 +57,7 @@ export default async function Salon() {
                     <p className="mt-4 font-display text-lg leading-snug italic">
                       {p.title}, <span className="not-italic">{p.year}</span>
                     </p>
-                    <p className="mt-1 text-sm text-wall-muted">
+                    <p className="mt-1 text-sm text-wall-muted wrap-anywhere">
                       Inspired by <q>{p.question}</q>
                     </p>
                   </Link>

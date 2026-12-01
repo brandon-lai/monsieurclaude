@@ -15,8 +15,11 @@ export async function encodeToken(record: Omit<PaintingRecord, "id">): Promise<s
   return `t${payload}.${(await hmac(payload)).slice(0, 12)}`
 }
 
+/** Signed tokens are "t" + payload + "." + signature; short ids never contain a dot. */
+export const isToken = (id: string) => id.startsWith("t") && id.includes(".")
+
 export async function decodeToken(id: string): Promise<PaintingRecord | null> {
-  if (!id.startsWith("t") || id.length > 1200) return null
+  if (!isToken(id) || id.length > 1200) return null
   const [payload, sig] = id.slice(1).split(".")
   if (!payload || !sig || !same(sig, (await hmac(payload)).slice(0, 12))) return null
   try {
@@ -178,7 +181,7 @@ export class RemoteStore implements Store {
     return id
   }
   async get(id: string) {
-    if (id.startsWith("t")) return decodeToken(id)
+    if (isToken(id)) return decodeToken(id)
     if (!/^[2-9a-zA-Z]{5,12}$/.test(id)) return null
     return this.call<PaintingRecord | null>(`/paintings/${id}`)
   }
